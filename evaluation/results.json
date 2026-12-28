@@ -1,0 +1,34 @@
+{
+  "generated_at": "2026-12-28T05:02:08.882887+00:00",
+  "scheduling": {
+    "num_groups": 1000,
+    "optimal_match_rate": 0.808,
+    "near_optimal_rate": 0.925,
+    "mean_solve_ms": 2.997,
+    "p95_solve_ms": 5.471
+  },
+  "conflicts": {
+    "tested_conflict_groups": 200,
+    "blocker_accuracy": 1.0,
+    "relaxation_offered_rate": 1.0,
+    "relaxation_success_rate": 1.0
+  },
+  "recurring": {
+    "num_cases": 80,
+    "exact_match_rate": 1.0,
+    "mean_coverage": 0.9986,
+    "mean_solve_ms": 4.66
+  },
+  "ics": {
+    "total_generated": 100,
+    "valid_generated": 100,
+    "fuzz_total": 8,
+    "fuzz_survived": 8
+  },
+  "importers": {
+    "synthetic_timetables": 50,
+    "csv_exact_accuracy": 1.0,
+    "ocr_text_parser_accuracy": 1.0,
+    "note": "Real photographed timetable OCR requires human field study with >=50 printed sheets (pending)."
+  }
+}
