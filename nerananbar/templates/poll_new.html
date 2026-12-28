@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% block title %}{{ t('create_poll') }} — {{ app_name }}{% endblock %}
+{% block content %}
+<section class="card">
+  <h1>{{ t('create_poll') }}</h1>
+  <form method="post" action="/polls/new?lang={{ lang }}">
+    <div class="form-field">
+      <label for="title">{{ t('poll_title') }}</label>
+      <input id="title" name="title" type="text" required maxlength="140" placeholder="e.g., DBMS Exam Prep">
+    </div>
+    <div class="form-field">
+      <label for="description">{{ t('poll_description') }}</label>
+      <textarea id="description" name="description" maxlength="1000" placeholder="Chapters, goals, or meeting agenda"></textarea>
+    </div>
+    <div class="grid-2">
+      <div class="form-field">
+        <label for="poll_type">{{ t('poll_type') }}</label>
+        <select id="poll_type" name="poll_type">
+          <option value="grid">{{ t('type_grid') }}</option>
+          <option value="classic">{{ t('type_classic') }}</option>
+          <option value="recurring">{{ t('type_recurring') }}</option>
+        </select>
+      </div>
+      <div class="form-field">
+        <label for="duration_minutes">{{ t('duration_minutes') }}</label>
+        <input id="duration_minutes" name="duration_minutes" type="number" min="15" max="480" step="15" value="60" required>
+      </div>
+      <div class="form-field">
+        <label for="window_start_date">{{ t('date_window_start') }}</label>
+        <input id="window_start_date" name="window_start_date" type="date" value="{{ default_start }}" required>
+      </div>
+      <div class="form-field">
+        <label for="window_end_date">{{ t('date_window_end') }}</label>
+        <input id="window_end_date" name="window_end_date" type="date" value="{{ default_end }}" required>
+      </div>
+      <div class="form-field">
+        <label for="day_start">{{ t('time_range_start') }}</label>
+        <input id="day_start" name="day_start" type="time" value="17:00" required>
+      </div>
+      <div class="form-field">
+        <label for="day_end">{{ t('time_range_end') }}</label>
+        <input id="day_end" name="day_end" type="time" value="21:00" required>
+      </div>
+      <div class="form-field">
+        <label for="step_minutes">{{ t('grid_size') }}</label>
+        <select id="step_minutes" name="step_minutes">
+          <option value="15">15 min</option>
+          <option value="30" selected>30 min</option>
+          <option value="60">60 min</option>
+        </select>
+      </div>
+      <div class="form-field">
+        <label for="tz">{{ t('timezone') }}</label>
+        <select id="tz" name="tz">
+          <option value="Asia/Kolkata" selected>Asia/Kolkata (IST)</option>
+          <option value="UTC">UTC</option>
+          <option value="America/New_York">America/New_York</option>
+          <option value="Europe/London">Europe/London</option>
+          <option value="Asia/Singapore">Asia/Singapore</option>
+        </select>
+      </div>
+      <div class="form-field">
+        <label for="location">{{ t('location_or_link') }}</label>
+        <input id="location" name="location" type="text" value="online" maxlength="200">
+      </div>
+      <div class="form-field">
+        <label for="group_id">{{ t('group_optional') }}</label>
+        <select id="group_id" name="group_id">
+          <option value="">{{ t('no_group') }}</option>
+          {% for g in groups %}
+            <option value="{{ g.id }}">{{ g.name }} ({{ g.member_count }})</option>
+          {% endfor %}
+        </select>
+      </div>
+    </div>
+    <div class="form-field">
+      <label for="deadline">{{ t('deadline') }}</label>
+      <input id="deadline" name="deadline" type="date">
+    </div>
+    <label class="check-row"><input type="checkbox" name="allow_proposals" value="1" checked> <span>{{ t('allow_proposals') }}</span></label>
+    <label class="check-row"><input type="checkbox" name="show_names_to_group" value="1"> <span>{{ t('show_names_to_group') }}</span></label>
+    <div class="btn-row" style="margin-top:12px">
+      <button type="submit" class="btn btn-primary">{{ t('create_and_share') }}</button>
+    </div>
+  </form>
+</section>
+{% endblock %}

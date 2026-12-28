@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="hero">
+  <h1>{{ t('hero_title') }}</h1>
+  <p>{{ t('hero_subtitle') }}</p>
+  <div class="btn-row">
+    <a href="/polls/new?lang={{ lang }}" class="btn btn-primary">{{ t('create_poll') }}</a>
+    <a href="/availability?lang={{ lang }}" class="btn">{{ t('nav_availability') }}</a>
+    <a href="/groups?lang={{ lang }}" class="btn">{{ t('nav_groups') }}</a>
+    {% if demo_loaded %}<span class="badge badge-open">{{ t('demo_badge') }}</span>{% endif %}
+  </div>
+</section>
+
+<section class="card">
+  <h2>{{ t('active_polls') }}</h2>
+  {% if polls %}
+    {% for p in polls %}
+      <a class="poll-list-item" href="/p/{{ p.share_token }}?lang={{ lang }}{% if p.organiser_demo_token %}&org={{ p.organiser_demo_token }}{% endif %}">
+        <div class="slot-head">
+          <strong>{{ p.title }}</strong>
+          {% if p.status == 'confirmed' %}
+            <span class="badge badge-confirmed">{{ t('confirmed_meetings') }}</span>
+          {% elif p.status == 'cancelled' %}
+            <span class="badge badge-cancelled">{{ t('cancelled_meetings') }}</span>
+          {% else %}
+            <span class="badge badge-open">{{ p.poll_type|upper }}</span>
+          {% endif %}
+        </div>
+        <div class="muted small">
+          {{ p.window_start_date }} → {{ p.window_end_date }} · {{ p.duration_minutes }} min · {{ p.location }} · {{ p.response_count }} {{ t('replied') }}
+        </div>
+        {% if p.description %}
+          <div class="small muted" style="margin-top:4px">{{ p.description[:140] }}</div>
+        {% endif %}
+      </a>
+    {% endfor %}
+  {% else %}
+    <p class="muted">No polls yet. Create your first study group poll!</p>
+  {% endif %}
+</section>
+{% endblock %}

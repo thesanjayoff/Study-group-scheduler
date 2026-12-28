@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}{{ t('privacy_heading') }} — {{ app_name }}{% endblock %}
+{% block content %}
+<section class="card">
+  <h1>{{ t('privacy_heading') }}</h1>
+  <div class="alert alert-info">{{ t('privacy_dpdp_disclaimer') }}</div>
+  {% if lang == 'ta' %}
+    <h2>நாங்கள் என்ன சேமிக்கிறோம்?</h2>
+    <ul>
+      <li>உங்கள் விருப்பப் பெயர் அல்லது செல்லப்பெயர், நேரம் இலவசமா/பிஸியா என்ற குறிப்புகள், மற்றும் இடைவெளி நேர விருப்பங்கள் மட்டுமே.</li>
+      <li>நீங்கள் இறக்குமதி செய்யும் நாட்காட்டி (.ics) மற்றும் CSV கோப்புகளில் உள்ள <strong>தலைப்புகள், விளக்கங்கள் மற்றும் காரணங்கள் உடனடியாக நீக்கப்படும்</strong>.</li>
+      <li>குழுவிலுள்ள பிற உறுப்பினர்களுக்கு எண்ணிக்கை மட்டுமே காட்டப்படும் (எ.கா. "6-இல் 5 பேர் இலவசம்").</li>
+    </ul>
+    <h2>உங்கள் உரிமைகள் (DPDP கொள்கை)</h2>
+    <ul>
+      <li>எந்த நேரத்திலும் உங்கள் தனிப்பட்ட நேரத் தரவையும் வாக்கெடுப்புகளையும் நீக்கலாம்.</li>
+      <li>நிகழ்வு முடிந்த பிறகு வாக்கெடுப்புகள் தானாக நீக்கப்படும் (இயல்புநிலை: 30 நாட்கள்).</li>
+      <li>விளம்பரங்கள் இல்லை, மூன்றாம் தரப்பு கண்காணிப்பு இல்லை, தரவு விற்பனை இல்லை.</li>
+      <li>விருப்ப உள்ளூர் AI இயல்பாக நிறுத்தப்பட்டுள்ளது.</li>
+    </ul>
+  {% else %}
+    <h2>What we store (and what we throw away)</h2>
+    <ul>
+      <li>Only your chosen name or nickname, busy/free time windows, optional role, and break/travel preferences.</li>
+      <li><strong>Event titles, descriptions, attendees, and busy reasons</strong> from imported ICS and CSV files are discarded immediately upon import.</li>
+      <li>Other group members see aggregate counts only (for example, "5 of 6 free"). Names are shown only if the poll explicitly opts in.</li>
+    </ul>
+    <h2>Your rights (aligned with India's DPDP Act principles)</h2>
+    <ul>
+      <li>Delete your personal availability profile, weekly rules, and poll responses at any time from <em>My Availability</em>.</li>
+      <li>Revoke share links immediately; expired polls and post-event records are deleted automatically by our retention job (default: 30 days).</li>
+      <li>Zero ads, zero third-party analytics/trackers, zero external CDNs, zero data sales.</li>
+      <li>Optional local AI is turned OFF by default and never edits availability without your review.</li>
+    </ul>
+  {% endif %}
+</section>
+{% endblock %}

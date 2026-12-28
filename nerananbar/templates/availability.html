@@ -1,0 +1,130 @@
+{% extends "base.html" %}
+{% block title %}{{ t('nav_availability') }} — {{ app_name }}{% endblock %}
+{% block content %}
+<section class="card">
+  <h1>{{ t('nav_availability') }}</h1>
+  <p class="muted">{{ t('import_ics_privacy') }}</p>
+  <form method="post" action="/availability/profile?lang={{ lang }}" class="grid-2">
+    <div class="form-field">
+      <label for="m_name">{{ t('your_name') }}</label>
+      <input id="m_name" name="display_name" type="text" required value="{{ member.display_name if member else '' }}">
+    </div>
+    <div class="form-field">
+      <label for="m_buf">{{ t('buffer_minutes') }}</label>
+      <input id="m_buf" name="buffer_minutes" type="number" min="0" max="120" value="{{ member.buffer_minutes if member else 15 }}">
+    </div>
+    <div class="form-field">
+      <label for="m_th">{{ t('travel_campus_hostel') }}</label>
+      <input id="m_th" name="travel_campus_hostel" type="number" min="0" max="180" value="{{ (member.travel_matrix.get('campus->hostel', 15)) if member else 15 }}">
+    </div>
+    <div class="form-field">
+      <label for="m_hm">{{ t('travel_campus_home') }}</label>
+      <input id="m_hm" name="travel_campus_home" type="number" min="0" max="180" value="{{ (member.travel_matrix.get('campus->home', 35)) if member else 35 }}">
+    </div>
+    <label class="check-row"><input type="checkbox" name="avoid_late_night" value="1" {% if not member or member.preferences.get('avoid_late_night', True) %}checked{% endif %}><span>{{ t('avoid_late_night') }}</span></label>
+    <label class="check-row"><input type="checkbox" name="avoid_meals" value="1" {% if member and member.preferences.get('avoid_meals') %}checked{% endif %}><span>{{ t('avoid_meals') }}</span></label>
+    <div><button type="submit" class="btn btn-primary">{{ t('save_changes') }}</button></div>
+  </form>
+</section>
+
+<div class="grid-2">
+  <section class="card">
+    <h2>{{ t('import_ics_title') }}</h2>
+    <form method="post" action="/availability/import-ics?lang={{ lang }}" enctype="multipart/form-data">
+      <div class="form-field">
+        <label for="ics_file">Upload .ics file (max 2 MB)</label>
+        <input id="ics_file" name="file" type="file" accept=".ics,text/calendar">
+      </div>
+      <div class="form-field">
+        <label for="ics_url">Or calendar subscription URL (SSRF-protected)</label>
+        <input id="ics_url" name="ics_url" type="url" placeholder="https://example.org/calendar.ics">
+      </div>
+      <button type="submit" class="btn btn-primary btn-sm">Import busy times</button>
+    </form>
+  </section>
+
+  <section class="card">
+    <h2>{{ t('import_csv_title') }}</h2>
+    <p class="small muted">Columns: <span class="mono">day,start,end,category,location</span></p>
+    <form method="post" action="/availability/import-csv?lang={{ lang }}" enctype="multipart/form-data">
+      <div class="form-field">
+        <label for="csv_file">Upload CSV timetable</label>
+        <input id="csv_file" name="file" type="file" accept=".csv,text/csv" required>
+      </div>
+      <button type="submit" class="btn btn-primary btn-sm">Import CSV</button>
+    </form>
+  </section>
+</div>
+
+<section class="card">
+  <h2>{{ t('import_photo_title') }}</h2>
+  <p class="small muted">{{ t('ocr_confirm_warning') }}</p>
+  <form method="post" action="/availability/import-photo?lang={{ lang }}" enctype="multipart/form-data">
+    <div class="form-field">
+      <label for="photo_file">Upload timetable photo (PNG/JPEG, max 5 MB)</label>
+      <input id="photo_file" name="file" type="file" accept="image/png,image/jpeg,image/webp" required>
+    </div>
+    <button type="submit" class="btn btn-primary btn-sm">Scan on-device</button>
+  </form>
+
+  {% if ocr_result %}
+    <div class="alert alert-warn" style="margin-top:12px">
+      <strong>Engine:</strong> {{ ocr_result.engine }} · {{ t('ocr_confirm_warning') }}
+    </div>
+    {% if ocr_result.blocks %}
+      <form method="post" action="/availability/confirm-ocr?lang={{ lang }}">
+        <table class="simple-table">
+          <thead><tr><th>Keep</th><th>Weekday</th><th>Start</th><th>End</th><th>Category</th></tr></thead>
+          <tbody>
+            {% for b in ocr_result.blocks %}
+              <tr>
+                <td><input type="checkbox" name="keep_idx" value="{{ loop.index0 }}" checked></td>
+                <td><input type="number" name="wd_{{ loop.index0 }}" value="{{ b.weekday }}" min="0" max="6"></td>
+                <td><input type="number" name="sm_{{ loop.index0 }}" value="{{ b.start_minute }}" min="0" max="1439"></td>
+                <td><input type="number" name="em_{{ loop.index0 }}" value="{{ b.end_minute }}" min="1" max="1440"></td>
+                <td>{{ b.category }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        <input type="hidden" name="block_count" value="{{ ocr_result.blocks|length }}">
+        <button type="submit" class="btn btn-primary" style="margin-top:10px">{{ t('confirm_and_save_blocks') }}</button>
+      </form>
+    {% else %}
+      <p class="muted small">{{ ocr_result.warning }}</p>
+    {% endif %}
+  {% endif %}
+</section>
+
+{% if member and member.weekly_rules %}
+<section class="card">
+  <h2>Saved Weekly Rules ({{ member.weekly_rules|length }})</h2>
+  <table class="simple-table">
+    <thead><tr><th>Day</th><th>Time</th><th>Category</th><th>Location</th><th></th></tr></thead>
+    <tbody>
+      {% for r in member.weekly_rules %}
+        <tr>
+          <td>{{ day_names[r.weekday] }}</td>
+          <td class="mono">{{ '%02d:%02d'|format(r.start_minute//60, r.start_minute%60) }}–{{ '%02d:%02d'|format((r.end_minute//60)%24, r.end_minute%60) }}</td>
+          <td>{{ r.category }}</td>
+          <td>{{ r.location or '-' }}</td>
+          <td>
+            <form method="post" action="/availability/rules/{{ r.id }}/delete?lang={{ lang }}">
+              <button class="btn btn-danger btn-sm" type="submit">Remove</button>
+            </form>
+          </td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endif %}
+
+{% if member %}
+<section class="card">
+  <form method="post" action="/availability/delete-me?lang={{ lang }}">
+    <button type="submit" class="btn btn-danger">{{ t('delete_my_data') }}</button>
+  </form>
+</section>
+{% endif %}
+{% endblock %}

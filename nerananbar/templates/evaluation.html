@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}{{ t('nav_evaluation') }} — {{ app_name }}{% endblock %}
+{% block content %}
+<section class="card">
+  <h1>{{ app_name }} — Evaluation Dashboard</h1>
+  {% if eval_data %}
+    <div class="grid-2">
+      <div class="alert alert-ok">
+        <strong>Synthetic scheduling benchmark ({{ eval_data.scheduling.num_groups }} groups):</strong><br>
+        Optimal match rate: <strong>{{ '%.2f'|format(eval_data.scheduling.optimal_match_rate * 100) }}%</strong><br>
+        Mean solve time: <strong>{{ '%.2f'|format(eval_data.scheduling.mean_solve_ms) }} ms</strong>
+      </div>
+      <div class="alert alert-info">
+        <strong>Conflict diagnosis ({{ eval_data.conflicts.tested_conflict_groups }} conflict cases):</strong><br>
+        True blocker named: <strong>{{ '%.2f'|format(eval_data.conflicts.blocker_accuracy * 100) }}%</strong><br>
+        Working relaxation rate: <strong>{{ '%.2f'|format(eval_data.conflicts.relaxation_success_rate * 100) }}%</strong>
+      </div>
+      <div class="alert alert-ok">
+        <strong>OR-Tools CP-SAT Recurring Finder ({{ eval_data.recurring.num_cases }} multi-week cases):</strong><br>
+        Exact match vs brute force: <strong>{{ '%.2f'|format(eval_data.recurring.exact_match_rate * 100) }}%</strong><br>
+        Mean coverage: <strong>{{ '%.1f'|format(eval_data.recurring.mean_coverage * 100) }}%</strong>
+      </div>
+      <div class="alert alert-info">
+        <strong>ICS validation & fuzzing:</strong><br>
+        Valid generated ICS: <strong>{{ eval_data.ics.valid_generated }}/{{ eval_data.ics.total_generated }}</strong><br>
+        Fuzz inputs survived safely: <strong>{{ eval_data.ics.fuzz_survived }}/{{ eval_data.ics.fuzz_total }}</strong>
+      </div>
+    </div>
+    <p class="small muted">Generated at {{ eval_data.generated_at }}. Real-world student study metrics and calendar app observations are documented honestly in README.md.</p>
+  {% else %}
+    <p class="muted">Run <code>python -m evaluation.run_benchmarks</code> to populate live benchmark metrics.</p>
+  {% endif %}
+</section>
+{% endblock %}

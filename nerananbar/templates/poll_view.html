@@ -1,0 +1,297 @@
+{% extends "base.html" %}
+{% block title %}{{ poll.title }} — {{ app_name }}{% endblock %}
+{% block content %}
+<section class="card">
+  <div class="slot-head">
+    <div>
+      <h1>{{ poll.title }}</h1>
+      <div class="btn-row">
+        {% if is_organiser %}
+          <span class="badge badge-open">{{ t('role_label_organiser') }}</span>
+        {% else %}
+          <span class="badge">{{ t('role_label_member') }}</span>
+        {% endif %}
+        {% if poll.status == 'confirmed' %}
+          <span class="badge badge-confirmed">{{ t('confirmed_meetings') }}</span>
+        {% elif poll.status == 'cancelled' %}
+          <span class="badge badge-cancelled">{{ t('cancelled_meetings') }}</span>
+        {% endif %}
+        <span class="badge">{{ poll.duration_minutes }} min · {{ poll.tz }}</span>
+        <span class="badge">{{ poll.location }}</span>
+      </div>
+    </div>
+    <div class="btn-row">
+      {% if poll.confirmed_start_utc %}
+        <a href="/p/{{ poll.share_token }}/invite.ics" class="btn btn-primary btn-sm">{{ t('download_ics') }}</a>
+      {% endif %}
+      {% if poll.status == 'confirmed' and is_organiser %}
+        <form method="post" action="/p/{{ poll.share_token }}/cancel?lang={{ lang }}&org={{ org_token }}" style="display:inline">
+          <button type="submit" class="btn btn-danger btn-sm">{{ t('download_cancel_ics') }}</button>
+        </form>
+      {% endif %}
+    </div>
+  </div>
+  {% if poll.description %}<p class="muted">{{ poll.description }}</p>{% endif %}
+
+  {% if confirmed_label %}
+    <div class="alert {% if poll.status == 'cancelled' %}alert-danger{% else %}alert-ok{% endif %}">
+      <strong>{% if poll.status == 'cancelled' %}{{ t('cancelled_meetings') }}{% else %}{{ t('confirmed_meetings') }}{% endif %}:</strong>
+      {{ confirmed_label }} (UID <span class="mono">{{ poll.ics_uid }}</span>, SEQ {{ poll.ics_sequence }})
+    </div>
+  {% endif %}
+
+  {% if is_organiser %}
+    <div class="btn-row" style="margin-top:8px">
+      <form method="post" action="/p/{{ poll.share_token }}/duplicate?shift=0&lang={{ lang }}&org={{ org_token }}" style="display:inline">
+        <button class="btn btn-sm" type="submit">{{ t('duplicate_poll') }}</button>
+      </form>
+      <form method="post" action="/p/{{ poll.share_token }}/duplicate?shift=7&lang={{ lang }}&org={{ org_token }}" style="display:inline">
+        <button class="btn btn-sm" type="submit">{{ t('same_next_week') }}</button>
+      </form>
+      <form method="post" action="/p/{{ poll.share_token }}/revoke?lang={{ lang }}&org={{ org_token }}" style="display:inline">
+        <button class="btn btn-danger btn-sm" type="submit">{{ t('revoke_poll') }}</button>
+      </form>
+      <form method="post" action="/p/{{ poll.share_token }}/delete?lang={{ lang }}&org={{ org_token }}" style="display:inline">
+        <button class="btn btn-danger btn-sm" type="submit">{{ t('delete_poll') }}</button>
+      </form>
+    </div>
+  {% endif %}
+</section>
+
+<!-- Availability Response Grid (works WITHOUT JavaScript via standard checkboxes!) -->
+<section class="card">
+  <h2>{{ t('save_availability') }}</h2>
+  <p class="small muted">{{ t('heatmap_note') }} {{ t('no_js_note') }}</p>
+  <form method="post" action="/p/{{ poll.share_token }}/respond?lang={{ lang }}{% if is_organiser %}&org={{ org_token }}{% endif %}">
+    <input type="hidden" name="step_minutes" value="{{ step_minutes }}">
+    <div class="grid-2">
+      <div class="form-field">
+        <label for="display_name">{{ t('your_name') }}</label>
+        <input id="display_name" name="display_name" type="text" required maxlength="60" placeholder="e.g., Sanjay / சஞ்சய்">
+      </div>
+      <div class="form-field">
+        <label for="role">{{ t('your_role') }}</label>
+        <select id="role" name="role">
+          <option value="must_attend">{{ t('role_must_attend') }}</option>
+          <option value="nice_to_have" selected>{{ t('role_nice_to_have') }}</option>
+          <option value="optional">{{ t('role_optional') }}</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="grid-toolbar">
+      <button type="button" class="btn btn-sm mode-btn active" data-grid-mode="free">{{ t('mark_free') }}</button>
+      <button type="button" class="btn btn-sm mode-btn busy-mode" data-grid-mode="busy">{{ t('mark_busy') }}</button>
+      <button type="button" class="btn btn-sm" data-copy-pattern>{{ t('copy_last_week') }}</button>
+      <span class="small muted">{{ t('grid_size') }}:</span>
+      {% for s in [15, 30, 60] %}
+        <button type="button" class="btn btn-sm {% if step_minutes == s %}btn-primary{% endif %}" data-step-btn="{{ s }}">{{ s }}m</button>
+      {% endfor %}
+    </div>
+
+    <div class="grid-scroll">
+      <table class="avail-table" data-avail-grid aria-label="Weekly availability grid">
+        <thead>
+          <tr>
+            <th>Time ({{ poll.tz }})</th>
+            {% for d in grid_days %}
+              <th>{{ d.label }}</th>
+            {% endfor %}
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in grid_rows %}
+            <tr>
+              <th scope="row" class="mono">{{ row.time_label }}</th>
+              {% for cell in row.cells %}
+                <td class="avail-cell heat-{{ cell.heat }}" data-row="{{ loop.index0 }}" data-col="{{ loop.index0 }}" title="{{ cell.free_count }} of {{ cell.total_count }} {{ t('free_count_suffix') }}">
+                  <label>
+                    <input type="checkbox" name="free_cell" value="{{ cell.start_iso }}|{{ cell.end_iso }}" {% if cell.default_free %}checked{% endif %} aria-label="{{ cell.aria_label }}">
+                    <span>{{ cell.free_count }}/{{ cell.total_count }}</span>
+                  </label>
+                </td>
+              {% endfor %}
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <div class="grid-2" style="margin-top:12px">
+      <div class="form-field">
+        <label for="buffer_minutes">{{ t('buffer_minutes') }}</label>
+        <input id="buffer_minutes" name="buffer_minutes" type="number" min="0" max="120" value="15">
+      </div>
+      <label class="check-row" style="margin-top:18px">
+        <input type="checkbox" name="reminder_opt_out" value="1">
+        <span>{{ t('opt_out_reminders') }}</span>
+      </label>
+    </div>
+    <button type="submit" class="btn btn-primary">{{ t('save_availability') }}</button>
+  </form>
+</section>
+
+<!-- Ranked Best Time Slots & Explanations -->
+<section class="card">
+  <h2>{{ t('best_slots') }}</h2>
+  {% for slot in ranked_slots %}
+    <div class="slot-item {% if loop.first %}top-pick{% endif %}">
+      <div class="slot-head">
+        <span class="slot-time">{{ slot.local_label }}</span>
+        <span class="badge {% if slot.attending_count == slot.total_count %}badge-confirmed{% else %}badge-open{% endif %}">
+          {{ slot.attending_count }} / {{ slot.total_count }} {{ t('free_count_suffix') }}
+        </span>
+      </div>
+      <p class="small" style="margin-bottom:4px">
+        <strong>{{ t('why_ranked') }}:</strong>
+        {% if lang == 'ta' %}{{ slot.explanation_ta }}{% else %}{{ slot.explanation_en }}{% endif %}
+      </p>
+      {% set tr = slot.tradeoffs_ta if lang == 'ta' else slot.tradeoffs_en %}
+      {% if tr %}
+        <p class="small muted" style="margin-bottom:4px"><strong>{{ t('trade_offs') }}:</strong> {{ tr|join('; ') }}</p>
+      {% endif %}
+      {% if show_names %}
+        <p class="small muted" style="margin-bottom:4px">
+          ✓ {{ slot.attending_names|join(', ') }}
+          {% if slot.missing_names %} · ✕ {{ slot.missing_names|join(', ') }}{% endif %}
+        </p>
+      {% endif %}
+      {% if is_organiser and poll.status != 'cancelled' %}
+        <form method="post" action="/p/{{ poll.share_token }}/confirm?lang={{ lang }}&org={{ org_token }}" style="margin-top:6px">
+          <input type="hidden" name="start_utc" value="{{ slot.start_utc }}">
+          <input type="hidden" name="end_utc" value="{{ slot.end_utc }}">
+          {% if slot.venue_id %}<input type="hidden" name="venue_id" value="{{ slot.venue_id }}">{% endif %}
+          <button type="submit" class="btn btn-primary btn-sm">{{ t('confirm_slot') }}</button>
+        </form>
+      {% endif %}
+    </div>
+  {% else %}
+    <p class="muted">No responses yet — share the poll link below!</p>
+  {% endfor %}
+</section>
+
+<!-- Conflict Diagnosis & One-Click Relaxations -->
+{% if diagnosis and not diagnosis.has_perfect_slot %}
+<section class="card">
+  <h2>{{ t('conflict_diagnosis') }}</h2>
+  <div class="alert alert-warn">
+    {% if lang == 'ta' %}{{ diagnosis.summary_ta }}{% else %}{{ diagnosis.summary_en }}{% endif %}
+  </div>
+  {% if diagnosis.suggestions %}
+    <h3>{{ t('suggested_relaxations') }}</h3>
+    {% for sug in diagnosis.suggestions %}
+      <div class="slot-item">
+        <div class="slot-head">
+          <span>{% if lang == 'ta' %}{{ sug.label_ta }}{% else %}{{ sug.label_en }}{% endif %}</span>
+          {% if is_organiser and sug.kind in ('shorten_duration', 'shift_window') %}
+            <form method="post" action="/p/{{ poll.share_token }}/apply-relaxation?lang={{ lang }}&org={{ org_token }}">
+              <input type="hidden" name="kind" value="{{ sug.kind }}">
+              <input type="hidden" name="params_json" value='{{ sug.params|tojson }}'>
+              <button type="submit" class="btn btn-primary btn-sm">{{ t('apply_relaxation') }}</button>
+            </form>
+          {% endif %}
+        </div>
+      </div>
+    {% endfor %}
+  {% endif %}
+</section>
+{% endif %}
+
+<!-- Recurring Slot Finder (Google OR-Tools CP-SAT) & Rotating Plan -->
+{% if recurring_options %}
+<section class="card">
+  <h2>{{ t('recurring_finder') }}</h2>
+  {% for opt in recurring_options %}
+    <div class="slot-item {% if loop.first %}top-pick{% endif %}">
+      <div class="slot-head">
+        <strong>{% if lang == 'ta' %}{{ opt.label_ta }}{% else %}{{ opt.label_en }}{% endif %}</strong>
+        <span class="badge badge-open">{{ opt.solver_used }}</span>
+      </div>
+    </div>
+  {% endfor %}
+  {% if rotating_plan %}
+    <h3 style="margin-top:12px">{{ t('rotating_plan') }}</h3>
+    <p class="small muted">{% if lang == 'ta' %}{{ rotating_plan.summary_ta }}{% else %}{{ rotating_plan.summary_en }}{% endif %}</p>
+    <div class="btn-row">
+      {% for wa in rotating_plan.week_assignments %}
+        <span class="badge">W{{ wa.week }}: {% if lang == 'ta' %}{{ wa.time_label_ta }}{% else %}{{ wa.time_label }}{% endif %} ({{ wa.attending_count }}/{{ wa.total_count }})</span>
+      {% endfor %}
+    </div>
+  {% endif %}
+</section>
+{% endif %}
+
+<!-- Minimal-Change Rescheduling (when confirmed) -->
+{% if reschedule_options %}
+<section class="card">
+  <h2>{{ t('reschedule_title') }}</h2>
+  {% for opt in reschedule_options %}
+    <div class="slot-item">
+      <div class="slot-head">
+        <strong>{{ opt.local_label }}</strong>
+        <span class="badge">{{ opt.attending_count }}/{{ opt.total_count }}</span>
+      </div>
+      <p class="small muted">{% if lang == 'ta' %}{{ opt.explanation_ta }}{% else %}{{ opt.explanation_en }}{% endif %}</p>
+    </div>
+  {% endfor %}
+</section>
+{% endif %}
+
+<!-- Study Extras: Agenda, Checklist, Notes, Attendance -->
+<section class="card">
+  <h2>{{ t('attendance_notes') }}</h2>
+  {% if poll.agenda %}<h3>{{ t('agenda') }}</h3><p class="small" style="white-space:pre-line">{{ poll.agenda }}</p>{% endif %}
+  {% if poll.checklist %}<h3>{{ t('checklist') }}</h3><p class="small" style="white-space:pre-line">{{ poll.checklist }}</p>{% endif %}
+  {% if poll.notes_url %}<p class="small"><strong>{{ t('shared_notes') }}:</strong> <a href="{{ poll.notes_url }}" rel="noopener noreferrer">{{ poll.notes_url }}</a></p>{% endif %}
+  {% if is_organiser %}
+    <form method="post" action="/p/{{ poll.share_token }}/extras?lang={{ lang }}&org={{ org_token }}" style="margin-top:10px">
+      <div class="grid-2">
+        <div class="form-field">
+          <label for="agenda">{{ t('agenda') }}</label>
+          <textarea id="agenda" name="agenda">{{ poll.agenda }}</textarea>
+        </div>
+        <div class="form-field">
+          <label for="checklist">{{ t('checklist') }}</label>
+          <textarea id="checklist" name="checklist">{{ poll.checklist }}</textarea>
+        </div>
+      </div>
+      <div class="form-field">
+        <label for="notes_url">{{ t('shared_notes') }}</label>
+        <input id="notes_url" name="notes_url" type="url" value="{{ poll.notes_url }}" placeholder="https://...">
+      </div>
+      <button type="submit" class="btn btn-sm">{{ t('save_changes') }}</button>
+    </form>
+  {% endif %}
+</section>
+
+<!-- Share Link, QR Code & Polite Click-to-Chat Reminders -->
+<section class="card">
+  <h2>{{ t('share_poll') }}</h2>
+  {% if quiet_hours_now %}
+    <div class="alert alert-warn">{{ t('quiet_hours_active') }}</div>
+  {% endif %}
+  <p class="small muted">{{ t('quiet_hours_note') }}</p>
+  <div class="grid-2" style="align-items:center">
+    <div>
+      <div class="form-field">
+        <label for="share-url">Share link</label>
+        <input id="share-url" type="text" readonly value="{{ share_url }}">
+      </div>
+      <div class="btn-row">
+        <button type="button" class="btn btn-sm" data-copy-target="share-url">{{ t('copy_link') }}</button>
+        <a href="{{ whatsapp_share_url }}" class="btn btn-primary btn-sm" rel="noopener noreferrer">{{ t('send_whatsapp') }}</a>
+        <a href="{{ sms_share_url }}" class="btn btn-sm">{{ t('send_sms') }}</a>
+      </div>
+      <div style="margin-top:12px">
+        <h3>{{ t('reminders_heading') }}</h3>
+        <p class="small muted" style="white-space:pre-line">{{ reminder_preview }}</p>
+        <a href="{{ whatsapp_nudge_url }}" class="btn btn-sm" rel="noopener noreferrer">WhatsApp nudge</a>
+        <a href="{{ sms_nudge_url }}" class="btn btn-sm">SMS nudge</a>
+      </div>
+    </div>
+    <div style="text-align:center">
+      <div class="qr-box" aria-label="QR code for poll share link">{{ qr_svg|safe }}</div>
+    </div>
+  </div>
+</section>
+{% endblock %}
