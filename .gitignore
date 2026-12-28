@@ -1,0 +1,38 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.pytest_cache/
+.coverage
+htmlcov/
+*.egg-info/
+dist/
+build/
+.venv/
+venv/
+
+# Local DB and runtime data
+data/
+*.db
+*.db-wal
+*.db-shm
+*.sqlite3
+.env
+
+# OS & editors
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Keep repository free of assistant/tool metadata
+.claude/
+.gemini/
+.cursor/
+.windsurf/
+.copilot/
+CLAUDE.md
+GEMINI.md
+AGENTS.md
+juice*.html
