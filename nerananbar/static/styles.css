@@ -135,9 +135,8 @@ a:hover, a:focus-visible {
 }
 
 .hero {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-left: 5px solid var(--primary);
+  background: var(--primary-soft);
+  border: 1px solid #99f6e4;
   border-radius: var(--radius);
   padding: 18px 16px;
   margin-bottom: 16px;
@@ -377,7 +376,7 @@ textarea { min-height: 82px; resize: vertical; }
 }
 .slot-item.top-pick {
   border-color: var(--primary);
-  border-left: 5px solid var(--primary);
+  background: var(--primary-soft);
 }
 .slot-head {
   display: flex;
