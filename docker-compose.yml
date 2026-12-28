@@ -1,0 +1,17 @@
+services:
+  nerananbar:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      APP_NAME: "Nera Nanbar"
+      DEFAULT_TZ: "Asia/Kolkata"
+      SEED_DEMO_DATA: "true"
+      AI_ENABLED: "false"
+      DELETE_AFTER_EVENT_DAYS: "30"
+    volumes:
+      - nerananbar_data:/app/data
+    restart: unless-stopped
+
+volumes:
+  nerananbar_data:
